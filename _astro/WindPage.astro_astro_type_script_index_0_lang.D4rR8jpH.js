@@ -6,7 +6,8 @@ float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*noise(p); p=p*2.
 // How far the flood has passed this point (0 = not yet, 1 = passed). uv.x goes 0..1 from left to right.
 float flooded(vec2 uv, float k, float t){
   float edge = uv.x + (noise(vec2(uv.y*1.9 + 3., t*.25))-.5)*.62 + (noise(vec2(uv.y*17., uv.x*1.5))-.5)*.10 + (noise(vec2(uv.y*120., uv.x*2.5))-.5)*.16 + (noise(vec2(uv.y*330., uv.x*3.))-.5)*.10;
-  return smoothstep(-.09, .07, k*1.95 - .45 - edge);
+  // The edge wanders between -.49 and 1.49: at k = 0 nothing may show on the left, at k = 1 nothing may be left on the right.
+  return smoothstep(-.09, .07, k*2.25 - .62 - edge);
 }`,t=`#version 300 es
 precision highp float; in vec2 uv; out vec4 o;
 uniform float uT, uFlood, uDawn, uAspect;
@@ -50,7 +51,8 @@ vec3 at(float back){
   vec3 b = uWindB>.5 ? wind(back) : place(B, uRotB - back*.05);
   // The gust goes left to right: what stands on the left leaves first.
   float delay = clamp((a.x/uAspect)*.5+.5, 0., 1.)*.42 + seed.w*.22;
-  float m = clamp((uMix*1.64 - delay) - back*.05, 0., 1.);
+  float m = clamp(uMix*1.64 - delay, 0., 1.);
+  m = max(0., m - back*.05*step(m, .999)); // no tail once it has arrived
   float e = m*m*(3.-2.*m);
   vec3 p = mix(a, b, e);
   float air = sin(3.14159*m);
